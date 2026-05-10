@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CPR Recorder">
+<meta name="theme-color" content="#E24B4A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>CPR Recorder v2</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#E24B4A;--red-dark:#A32D2D;--red-light:#FCEBEB;--red-mid:#F7C1C1;
+  --green:#639922;--green-dark:#3B6D11;--green-light:#EAF3DE;
+  --amber:#BA7517;--amber-dark:#854F0B;--amber-light:#FAEEDA;
+  --blue:#185FA5;--blue-dark:#0C447C;--blue-light:#E6F1FB;
+  --purple:#534AB7;--purple-dark:#3C3489;--purple-light:#EEEDFE;
+  --teal:#1D9E75;--teal-dark:#0F6E56;--teal-light:#E1F5EE;
+  --gray-light:#F1EFE8;--gray-mid:#D3D1C7;--gray-dark:#444441;
+  --bg:#F8F7F4;--surface:#FFFFFF;--border:#E0DED7;--border-light:#EDECE8;
+  --text:#1A1A18;--text-muted:#6B6A65;--text-hint:#9E9D98;
+  --radius:10px;--radius-lg:14px;--radius-xl:18px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:3rem}
+#app{max-width:440px;margin:0 auto;padding:0 14px}
+
+/* Nav tabs */
+.nav-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.nav-tab{flex:1;padding:12px 6px;font-size:12px;font-weight:500;color:var(--text-muted);text-align:center;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav-tab i{font-size:18px}
+.nav-tab.active{color:var(--red);border-bottom-color:var(--red)}
+.tab-page{display:none}
+.tab-page.active{display:block;padding-top:14px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.section-label{font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
+
+/* Patient */
+.pt-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pt-row:last-child{margin-bottom:0}
+.pt-label{font-size:12px;color:var(--text-muted);min-width:60px}
+.pt-input{flex:1;border:none;border-bottom:1px solid var(--border);background:transparent;font-size:13px;padding:3px 0;outline:none;color:var(--text);font-family:inherit}
+.pt-input:focus{border-bottom-color:var(--red)}
+.pt-select{flex:1;border:none;border-bottom:1px solid var(--border);background:transparent;font-size:13px;padding:3px 0;outline:none;color:var(--text);font-family:inherit}
+.pt-select:focus{border-bottom-color:var(--red)}
+
+/* Timer */
+.timer-card{text-align:center;padding:18px 16px}
+.status-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gray-mid);transition:all .3s;flex-shrink:0}
+.dot.active{background:var(--red);box-shadow:0 0 0 4px var(--red-light);animation:pulse 1.5s infinite}
+.dot.rosc{background:var(--green);box-shadow:0 0 0 4px var(--green-light)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px var(--red-light)}50%{box-shadow:0 0 0 8px rgba(226,75,74,.15)}}
+.status-text{font-size:12px;color:var(--text-muted)}
+.phase-chip{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.chip-cpr{background:var(--red-light);color:var(--red-dark)}
+.chip-rosc{background:var(--green-light);color:var(--green-dark)}
+.chip-paused{background:var(--gray-light);color:var(--gray-dark)}
+.timer-display{font-size:52px;font-weight:300;letter-spacing:4px;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;margin-bottom:2px}
+
+/* Cycle alert bar */
+.cycle-bar{background:var(--amber-light);border:1px solid #D4941E;border-radius:var(--radius);padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;display:none}
+.cycle-bar.show{display:flex}
+.cycle-bar i{color:var(--amber);font-size:20px;flex-shrink:0}
+.cycle-bar-text{font-size:13px;font-weight:500;color:var(--amber-dark)}
+.cycle-bar-sub{font-size:11px;color:var(--amber)}
+.cycle-progress{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.cycle-fill{height:100%;background:var(--red);border-radius:3px;transition:width .9s linear}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;box-shadow:var(--shadow)}
+.btn:hover{background:var(--gray-light)}
+.btn:active{transform:scale(.97)}
+.btn-danger{background:var(--red);border-color:var(--red-dark);color:#fff;box-shadow:0 2px 8px rgba(226,75,74,.25)}
+.btn-danger:hover{background:var(--red-dark)}
+.btn-success{background:var(--green);border-color:var(--green-dark);color:#fff}
+.btn-success:hover{background:var(--green-dark)}
+.timer-btns{display:flex;gap:8px;justify-content:center;margin-top:14px}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;box-shadow:var(--shadow)}
+.stat-label{font-size:11px;color:var(--text-muted);margin-bottom:3px}
+.stat-value{font-size:26px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;line-height:1}
+.stat-unit{font-size:11px;color:var(--text-hint);margin-left:3px}
+
+/* Actions */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.action-btn{padding:11px 8px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .15s;box-shadow:var(--shadow)}
+.action-btn i{font-size:20px}
+.action-btn:active{transform:scale(.97)}
+.ab-shock{background:var(--amber-light);border-color:#D4941E;color:var(--amber-dark)}
+.ab-drug{background:var(--blue-light);border-color:#3080C8;color:var(--blue-dark)}
+.ab-rhythm{background:var(--purple-light);border-color:#7068D0;color:var(--purple-dark)}
+.ab-rosc{background:var(--green-light);border-color:#5AB820;color:var(--green-dark)}
+
+/* Log */
+.log-list{max-height:260px;overflow-y:auto}
+.log-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border-light)}
+.log-item:last-child{border-bottom:none}
+.log-timecol{display:flex;flex-direction:column;gap:1px;min-width:44px;flex-shrink:0}
+.log-realtime{font-size:12px;color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
+.log-elapsed{font-size:10px;color:var(--text-hint);font-variant-numeric:tabular-nums}
+.log-text{font-size:13px;color:var(--text);flex:1}
+.log-chip{flex-shrink:0;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.lc-shock{background:var(--amber-light);color:var(--amber-dark)}
+.lc-drug{background:var(--blue-light);color:var(--blue-dark)}
+.lc-rhythm{background:var(--purple-light);color:var(--purple-dark)}
+.lc-cycle{background:var(--gray-light);color:var(--gray-dark)}
+.lc-start{background:var(--red-light);color:var(--red-dark)}
+.lc-pause{background:var(--gray-light);color:var(--gray-dark)}
+.lc-rosc{background:var(--green-light);color:var(--green-dark)}
+  .lc-ett{background:var(--teal-light);color:var(--teal-dark)}
+.lc-alert{background:var(--amber-light);color:var(--amber-dark)}
+.empty-log{text-align:center;color:var(--text-hint);font-size:13px;padding:24px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-log i{font-size:32px;color:var(--border)}
+
+/* Modals (bottom sheet) */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--surface);border-radius:var(--radius-xl) var(--radius-xl) 0 0;padding:20px;width:100%;max-width:440px;max-height:85vh;overflow-y:auto;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px;color:var(--text);display:flex;align-items:center;gap:8px}
+.modal-title i{font-size:20px}
+.drug-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.drug-opt{padding:12px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;text-align:left;transition:all .15s}
+.drug-opt:hover{background:var(--gray-light)}
+.drug-opt:active{transform:scale(.98)}
+.drug-opt .drug-dose{font-size:11px;color:var(--text-muted);margin-top:2px}
+.cancel-btn{width:100%;padding:12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-size:14px;cursor:pointer;font-family:inherit}
+
+/* Alert modal */
+.alert-modal{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);align-items:center;justify-content:center}
+.alert-modal.open{display:flex}
+.alert-card{background:var(--surface);border-radius:var(--radius-xl);padding:24px;max-width:320px;width:90%;text-align:center;animation:popIn .2s ease}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.alert-icon{font-size:48px;color:var(--amber);margin-bottom:8px}
+.alert-title{font-size:18px;font-weight:600;margin-bottom:6px}
+.alert-sub{font-size:13px;color:var(--text-muted);margin-bottom:18px;line-height:1.6}
+.alert-actions{display:flex;gap:8px}
+.alert-actions .btn{flex:1;justify-content:center}
+
+/* Reference tabs - ACLS */
+.ref-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.ref-tab{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all .15s}
+.ref-tab.active{background:var(--red);border-color:var(--red-dark);color:#fff}
+.ref-page{display:none}
+.ref-page.active{display:block}
+
+/* Algorithm */
+.algo-step{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start}
+.algo-num{width:28px;height:28px;border-radius:50%;background:var(--red-light);color:var(--red-dark);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.algo-num.green{background:var(--green-light);color:var(--green-dark)}
+.algo-num.amber{background:var(--amber-light);color:var(--amber-dark)}
+.algo-num.blue{background:var(--blue-light);color:var(--blue-dark)}
+.algo-content{}
+.algo-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.algo-detail{font-size:12px;color:var(--text-muted);line-height:1.6}
+.algo-divider{display:flex;align-items:center;gap:8px;margin:8px 0}
+.algo-divider span{font-size:11px;color:var(--text-hint);white-space:nowrap}
+.algo-divider::before,.algo-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.shockable-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-shock{background:var(--amber-light);color:var(--amber-dark)}
+.badge-noshock{background:var(--blue-light);color:var(--blue-dark)}
+
+/* 5H5T */
+.ht-group{margin-bottom:14px}
+.ht-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ht-title i{font-size:16px}
+.ht-item{background:var(--bg);border:1px solid var(--border-light);border-radius:var(--radius);padding:10px 12px;margin-bottom:6px}
+.ht-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.ht-fix{font-size:12px;color:var(--teal-dark);line-height:1.5}
+.ht-fix::before{content:'→ ';font-weight:700}
+
+/* Drug guide */
+.drug-guide-item{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden}
+.drug-guide-header{padding:11px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:var(--surface)}
+.drug-guide-header:hover{background:var(--gray-light)}
+.drug-guide-name{font-size:13px;font-weight:600;color:var(--text)}
+.drug-guide-class{font-size:11px;color:var(--text-muted)}
+.drug-guide-body{padding:12px 14px;border-top:1px solid var(--border-light);background:var(--bg);display:none}
+.drug-guide-body.open{display:block}
+.drug-row{display:flex;gap:8px;margin-bottom:6px;font-size:12px}
+.drug-row:last-child{margin-bottom:0}
+.drug-row-label{color:var(--text-muted);min-width:70px;flex-shrink:0}
+.drug-row-val{color:var(--text);line-height:1.5}
+.drug-row-val strong{color:var(--red-dark)}
+
+/* Timing reminder */
+.timing-box{background:var(--amber-light);border:1px solid #D4941E;border-radius:var(--radius);padding:12px 14px;margin-bottom:8px}
+.timing-box-title{font-size:12px;font-weight:700;color:var(--amber-dark);margin-bottom:6px}
+.timing-list{list-style:none;display:flex;flex-direction:column;gap:4px}
+.timing-list li{font-size:12px;color:var(--amber-dark);display:flex;gap:6px}
+.timing-list li::before{content:'⏱'}
+
+/* Export */
+.export-btn{display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;width:100%;box-shadow:var(--shadow);transition:all .15s;margin-bottom:8px}
+.export-btn:hover{background:var(--gray-light)}
+.export-btn:active{transform:scale(.98)}
+.export-btn i{font-size:18px;color:var(--text-muted)}
+.export-btn.primary-export{background:var(--red);border-color:var(--red-dark);color:#fff}
+.export-btn.primary-export i{color:rgba(255,255,255,.8)}
+.export-btn.primary-export:hover{background:var(--red-dark)}
+
+@media print{
+  .nav-tabs,.comp-btn,.action-grid,.timer-btns,.export-section,.cycle-bar{display:none!important}
+  .tab-page{display:block!important}
+  .card{box-shadow:none;border:1px solid #ccc;margin-bottom:8px;page-break-inside:avoid}
+  .log-list{max-height:none}
+}
+
+  .ett-confirm{flex:1;min-width:70px;padding:7px 6px;border-radius:8px;border:1px solid var(--teal);background:rgba(255,255,255,.6);color:var(--teal-dark);font-size:12px;font-weight:500;cursor:pointer;text-align:center;font-family:inherit;transition:all .15s}
+  .ett-confirm.on{background:var(--teal);color:#fff;border-color:var(--teal-dark)}
+  .ett-confirm.on.green{background:var(--green);border-color:var(--green-dark)}
+</style>
+</head>
+<body>
+
+<!-- iOS install banner -->
+<div id="install-banner" style="display:none;background:#E24B4A;color:#fff;padding:10px 16px;align-items:center;gap:10px;padding-top:calc(10px + env(safe-area-inset-top))">
+  <p style="flex:1;font-size:13px;line-height:1.4"><strong>ติดตั้งเป็นแอพ:</strong> กด <strong>แชร์ ⬆</strong> แล้วเลือก <strong>"Add to Home Screen"</strong></p>
+  <button onclick="document.getElementById('install-banner').style.display='none';localStorage.setItem('ib','1')" style="background:transparent;border:none;color:rgba(255,255,255,.8);font-size:22px;cursor:pointer">✕</button>
+</div>
+<script>
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.navigator.standalone&&!localStorage.getItem('ib')){
+  let b=document.getElementById('install-banner');b.style.display='flex';
+}
+</script>
+<div id="app">
+  <!-- NAV -->
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('record')" id="tab-record">
+      <i class="ti ti-heartbeat"></i>บันทึก
+    </div>
+    <div class="nav-tab" onclick="switchTab('acls')" id="tab-acls">
+      <i class="ti ti-git-branch"></i>Algorithm
+    </div>
+    <div class="nav-tab" onclick="switchTab('ht')" id="tab-ht">
+      <i class="ti ti-list-search"></i>5H 5T
+    </div>
+    <div class="nav-tab" onclick="switchTab('drugs')" id="tab-drugs">
+      <i class="ti ti-pill"></i>Drug Guide
+    </div>
+  </div>
+
+  <!-- ========== TAB: RECORD ========== -->
+  <div class="tab-page active" id="page-record">
+
+    <!-- 2-min cycle alert -->
+    <div class="cycle-bar" id="cycle-bar">
+      <i class="ti ti-alarm"></i>
+      <div>
+        <div class="cycle-bar-text">ครบ 2 นาที — Rhythm Check!</div>
+        <div class="cycle-bar-sub">เปลี่ยนคนกด / พิจารณา Shock หรือ Epi</div>
+      </div>
+    </div>
+
+    <!-- Cycle progress -->
+    <div class="cycle-progress" id="cycle-progress" style="display:none">
+      <div class="cycle-fill" id="cycle-fill" style="width:0%"></div>
+    </div>
+
+    <!-- Patient -->
+    <div class="card">
+      <div class="section-label">ข้อมูลผู้ป่วย</div>
+      <div class="pt-row">
+        <span class="pt-label">ชื่อ / HN</span>
+        <input class="pt-input" id="pt-name" placeholder="ชื่อหรือเลขผู้ป่วย" />
+      </div>
+      <div class="pt-row">
+        <span class="pt-label">อายุ</span>
+        <input class="pt-input" id="pt-age" placeholder="ปี" style="max-width:60px" type="number" />
+        <span class="pt-label" style="min-width:36px;text-align:center">เพศ</span>
+        <select class="pt-select" id="pt-sex">
+          <option value="">—</option>
+          <option>ชาย</option><option>หญิง</option>
+        </select>
+      </div>
+      <div class="pt-row">
+        <span class="pt-label">น้ำหนัก</span>
+        <input class="pt-input" id="pt-weight" placeholder="kg" style="max-width:60px" type="number" />
+        <span style="font-size:12px;color:var(--text-muted);margin-left:4px">kg</span>
+      </div>
+      <div class="pt-row">
+        <span class="pt-label">สาเหตุ</span>
+        <select class="pt-select" id="pt-cause">
+          <option value="">เลือก</option>
+          <option>VF / VT</option><option>PEA</option><option>Asystole</option><option>ไม่ทราบ</option><option>อื่นๆ</option>
+        </select>
+      </div>
+      <div class="pt-row">
+        <span class="pt-label">วันที่</span>
+        <span style="font-size:12px;color:var(--text-muted)" id="case-dt">—</span>
+      </div>
+      <div class="pt-row">
+        <span class="pt-label">Case ID</span>
+        <span style="font-size:12px;color:var(--text-muted);font-weight:600" id="case-id">—</span>
+      </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="card timer-card">
+      <div class="status-row">
+        <div class="dot" id="status-dot"></div>
+        <span class="status-text" id="status-text">ยังไม่เริ่ม</span>
+        <span style="margin-left:auto" id="phase-chip"></span>
+      </div>
+      <div class="timer-display" id="timer">00:00</div>
+      <div style="font-size:11px;color:var(--text-hint);margin-bottom:4px">เวลา CPR รวม</div>
+      <div style="font-size:12px;color:var(--amber);font-weight:500;min-height:18px" id="next-alert-text"></div>
+      <div class="timer-btns">
+        <button class="btn btn-danger" id="start-btn" onclick="startCPR()">
+          <i class="ti ti-player-play"></i> เริ่ม CPR
+        </button>
+        <button class="btn" id="pause-btn" onclick="pauseCPR()" style="display:none">
+          <i class="ti ti-player-pause"></i> หยุด
+        </button>
+        <button class="btn btn-success" id="rosc-btn" onclick="markROSC()" style="display:none">
+          <i class="ti ti-heart-check"></i> ROSC
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-refresh" style="font-size:12px;vertical-align:-1px"></i> Cycles</div>
+        <div><span class="stat-value" id="cycle-count">0</span><span class="stat-unit">รอบ</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-clock" style="font-size:12px;vertical-align:-1px"></i> Cycle ถัดไป</div>
+        <div><span class="stat-value" id="next-cycle-timer" style="font-size:20px">02:00</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-bolt" style="font-size:12px;vertical-align:-1px"></i> Defibrillation</div>
+        <div><span class="stat-value" id="shock-count">0</span><span class="stat-unit">ครั้ง</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-pill" style="font-size:12px;vertical-align:-1px"></i> Epinephrine</div>
+        <div><span class="stat-value" id="epi-count">0</span><span class="stat-unit">dose</span></div>
+      </div>
+    </div>
+
+    <!-- ETT Card -->
+  <div id="ett-card" style="background:var(--teal-light);border:1px solid var(--teal);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div id="ett-title" style="font-size:13px;font-weight:600;color:var(--teal-dark);display:flex;align-items:center;gap:6px"><i class="ti ti-align-center"></i>Airway / ETT</div>
+      <span id="ett-badge" style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--teal);color:#fff">ยังไม่ได้ใส่</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div style="background:rgba(255,255,255,.7);border-radius:var(--radius);padding:8px 10px">
+        <label style="font-size:11px;color:var(--teal-dark);display:block;margin-bottom:3px;font-weight:500">ขนาด ETT (mm)</label>
+        <input type="number" inputmode="decimal" step="0.5" id="ett-size" placeholder="7.5" style="width:100%;border:none;background:transparent;font-size:15px;font-weight:500;color:var(--text);outline:none;font-family:inherit"/>
+      </div>
+      <div style="background:rgba(255,255,255,.7);border-radius:var(--radius);padding:8px 10px">
+        <label style="font-size:11px;color:var(--teal-dark);display:block;margin-bottom:3px;font-weight:500">ความลึก (cm ที่ริมฝีปาก)</label>
+        <input type="number" inputmode="decimal" step="0.5" id="ett-depth" placeholder="21" style="width:100%;border:none;background:transparent;font-size:15px;font-weight:500;color:var(--text);outline:none;font-family:inherit"/>
+      </div>
+    </div>
+    <div style="font-size:11px;font-weight:600;color:var(--teal-dark);margin-bottom:6px">ยืนยันตำแหน่ง ETT</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="ett-confirm" id="c-co2" onclick="toggleConfirm('co2')" data-label="EtCO₂ (+)">EtCO₂ (+)</button>
+      <button class="ett-confirm" id="c-chest" onclick="toggleConfirm('chest')" data-label="Chest rise">Chest rise</button>
+      <button class="ett-confirm" id="c-xray" onclick="toggleConfirm('xray')" data-label="CXR">CXR</button>
+      <button class="ett-confirm" id="c-us" onclick="toggleConfirm('us')" data-label="Ultrasound">Ultrasound</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--teal-dark);font-weight:500">เวลาใส่:</span>
+      <span id="ett-time-display" style="font-size:13px;color:var(--teal-dark);font-weight:600;font-variant-numeric:tabular-nums">—</span>
+      <button onclick="recordETT()" style="margin-left:auto;background:var(--teal);border:1px solid var(--teal-dark);color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit"><i class="ti ti-check"></i>บันทึก ETT</button>
+    </div>
+  </div>
+
+  <!-- Actions -->
+    <div class="card">
+      <div class="section-label">บันทึกเหตุการณ์</div>
+      <div class="action-grid">
+        <button class="action-btn ab-shock" onclick="addShock()">
+          <i class="ti ti-bolt"></i>Defibrillation
+        </button>
+        <button class="action-btn ab-drug" onclick="openModal('drug-modal')">
+          <i class="ti ti-pill"></i>ยา / Drug
+        </button>
+        <button class="action-btn ab-rhythm" onclick="openModal('rhythm-modal')">
+          <i class="ti ti-wave-saw-tool"></i>Rhythm Check
+        </button>
+        <button class="action-btn ab-rosc" onclick="markROSC()">
+          <i class="ti ti-heart-check"></i>ROSC
+        </button>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="section-label" style="margin:0">Event Log</div>
+        <span style="font-size:11px;color:var(--text-hint)" id="log-count">0 รายการ</span>
+      </div>
+      <div class="log-list" id="log-list">
+        <div class="empty-log"><i class="ti ti-notes"></i>ยังไม่มีบันทึก</div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card">
+      <div class="section-label">Export</div>
+      <div class="export-section">
+        <button class="export-btn primary-export" onclick="exportText()">
+          <i class="ti ti-file-text"></i>บันทึกสรุปเคส (.txt)
+        </button>
+        <button class="export-btn" onclick="window.print()">
+          <i class="ti ti-printer"></i>พิมพ์ / Print
+        </button>
+        <button class="export-btn" onclick="newCase()" style="color:var(--red);border-color:var(--red-light)">
+          <i class="ti ti-plus" style="color:var(--red)"></i>เปิดเคสใหม่
+        </button>
+      </div>
+    </div>
+  </div><!-- end record -->
+
+  <!-- ========== TAB: ACLS ========== -->
+  <div class="tab-page" id="page-acls">
+    <div class="card">
+      <div class="section-label">ACLS Algorithm 2020</div>
+      <div class="ref-tabs">
+        <div class="ref-tab active" onclick="switchRef('vf',this)">VF / Pulseless VT</div>
+        <div class="ref-tab" onclick="switchRef('pea',this)">PEA / Asystole</div>
+        <div class="ref-tab" onclick="switchRef('general',this)">Universal</div>
+      </div>
+
+      <!-- VF/VT -->
+      <div class="ref-page active" id="ref-vf">
+        <div style="margin-bottom:12px">
+          <span class="shockable-badge badge-shock">⚡ Shockable Rhythm</span>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">1</div>
+          <div class="algo-content">
+            <div class="algo-title">CPR คุณภาพสูง 2 นาที</div>
+            <div class="algo-detail">กด 5–6 cm, อัตรา 100–120/min, ผ่อนเต็มหน้าอก, สลับคนทุก 2 นาที</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num amber">2</div>
+          <div class="algo-content">
+            <div class="algo-title">Defibrillation ทันที</div>
+            <div class="algo-detail">Biphasic 120–200 J (หรือตาม manufacturer)<br>กลับมา CPR ทันทีหลัง shock ไม่ต้อง rhythm check ก่อน</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num blue">3</div>
+          <div class="algo-content">
+            <div class="algo-title">Epinephrine — หลัง Shock ที่ 2</div>
+            <div class="algo-detail">Epi 1 mg IV/IO ทุก <strong>3–5 นาที</strong> (เริ่มหลัง shock ที่ 2 ไม่ตอบสนอง)</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num amber">4</div>
+          <div class="algo-content">
+            <div class="algo-title">Antiarrhythmic — หลัง Shock ที่ 3</div>
+            <div class="algo-detail">
+              <strong>Amiodarone</strong> 300 mg IV/IO (ครั้งที่ 2: 150 mg)<br>
+              หรือ <strong>Lidocaine</strong> 1–1.5 mg/kg IV/IO
+            </div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num green">5</div>
+          <div class="algo-content">
+            <div class="algo-title">Rhythm Check ทุก 2 นาที</div>
+            <div class="algo-detail">ถ้า rhythm เปลี่ยน → ประเมินใหม่<br>ถ้า organized rhythm → Pulse check<br>ถ้า ROSC → Post-cardiac care</div>
+          </div>
+        </div>
+        <div class="timing-box">
+          <div class="timing-box-title">⏱ Timing Reminder</div>
+          <ul class="timing-list">
+            <li>CPR + Rhythm check ทุก 2 นาที</li>
+            <li>Epi ทุก 3–5 นาที (ห้ามให้ถี่กว่านี้)</li>
+            <li>Amiodarone ให้ได้ 2 ครั้ง (300 + 150 mg)</li>
+            <li>พิจารณาหยุด CPR หากผ่านไป 20–30 min</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- PEA/Asystole -->
+      <div class="ref-page" id="ref-pea">
+        <div style="margin-bottom:12px">
+          <span class="shockable-badge badge-noshock">Non-shockable Rhythm</span>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num">1</div>
+          <div class="algo-content">
+            <div class="algo-title">CPR คุณภาพสูงทันที</div>
+            <div class="algo-detail">ไม่ shock, CPR 2 นาที ต่อเนื่อง</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num blue">2</div>
+          <div class="algo-content">
+            <div class="algo-title">Epinephrine โดยเร็วที่สุด</div>
+            <div class="algo-detail">Epi 1 mg IV/IO ทันที ทุก 3–5 นาที<br>(PEA/Asystole ให้เร็วกว่า VF/VT)</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num amber">3</div>
+          <div class="algo-content">
+            <div class="algo-title">หา & แก้ไข 5H 5T</div>
+            <div class="algo-detail">ดู Tab 5H 5T สำหรับสาเหตุและการแก้ไข<br>ทำควบคู่ไปกับ CPR</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num green">4</div>
+          <div class="algo-content">
+            <div class="algo-title">Rhythm Check ทุก 2 นาที</div>
+            <div class="algo-detail">ถ้า shockable → เปลี่ยนไป VF/VT algorithm<br>ถ้า organized → Pulse check → ROSC?</div>
+          </div>
+        </div>
+        <div class="timing-box">
+          <div class="timing-box-title">⏱ Timing Reminder</div>
+          <ul class="timing-list">
+            <li>Epi ทันที ทุก 3–5 นาที</li>
+            <li>CPR + Rhythm check ทุก 2 นาที</li>
+            <li>Ultrasound หาสาเหตุในระหว่าง pulse check</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Universal -->
+      <div class="ref-page" id="ref-general">
+        <div class="algo-step">
+          <div class="algo-num">1</div>
+          <div class="algo-content">
+            <div class="algo-title">CPR คุณภาพสูง</div>
+            <div class="algo-detail">ลึก 5–6 cm | 100–120/min | ผ่อนเต็ม | Minimize interruption | สลับทุก 2 นาที</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num blue">2</div>
+          <div class="algo-content">
+            <div class="algo-title">Airway</div>
+            <div class="algo-detail">Bag-mask ratio 30:2 (ก่อน intubate)<br>หลัง advanced airway: ventilate 10/min ต่อเนื่อง</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num blue">3</div>
+          <div class="algo-content">
+            <div class="algo-title">IV/IO Access</div>
+            <div class="algo-detail">IV peripheral ก่อน → IO ถ้า IV ไม่ได้<br>Flush ยาด้วย NS 20 mL ทุกครั้ง</div>
+          </div>
+        </div>
+        <div class="algo-step">
+          <div class="algo-num green">4</div>
+          <div class="algo-content">
+            <div class="algo-title">Post-ROSC Care</div>
+            <div class="algo-detail">O₂ sat 94–98% | BP ≥90/60 | 12-lead ECG<br>Targeted Temperature Management (32–36°C)<br>พิจารณา PCI ถ้า STEMI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end acls -->
+
+  <!-- ========== TAB: 5H 5T ========== -->
+  <div class="tab-page" id="page-ht">
+    <div class="card">
+      <div class="section-label">Reversible Causes of Cardiac Arrest</div>
+
+      <div class="ht-group">
+        <div class="ht-title"><i class="ti ti-droplet" style="color:var(--blue)"></i>5H — สาเหตุด้าน Metabolic/Systemic</div>
+        <div class="ht-item">
+          <div class="ht-name">Hypovolemia (ขาดน้ำ/เสียเลือด)</div>
+          <div class="ht-fix">IV fluid bolus NS/LRS 1–2 L รวดเร็ว, หยุดเลือด, พิจารณา blood product</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Hypoxia (ขาดออกซิเจน)</div>
+          <div class="ht-fix">100% O₂, intubation, ตรวจ airway obstruction, pneumothorax</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Hydrogen ion — Acidosis (กรดในเลือดสูง)</div>
+          <div class="ht-fix">Sodium Bicarbonate 1 mEq/kg IV, แก้สาเหตุ DKA/sepsis</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Hypo/Hyperkalemia (โพแทสเซียมผิดปกติ)</div>
+          <div class="ht-fix">ต่ำ: KCl IV | สูง: Ca gluconate + NaHCO₃ + Insulin/Glucose + Kayexalate</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Hypothermia (อุณหภูมิต่ำ)</div>
+          <div class="ht-fix">อุ่นร่างกาย, IV fluid อุ่น 42°C, พิจารณา ECMO; CPR จนกว่า core temp > 32°C</div>
+        </div>
+      </div>
+
+      <div class="ht-group">
+        <div class="ht-title"><i class="ti ti-shield-bolt" style="color:var(--red)"></i>5T — สาเหตุด้าน Mechanical/Toxic</div>
+        <div class="ht-item">
+          <div class="ht-name">Tension Pneumothorax (ลมในช่องทรวงอกอัดแน่น)</div>
+          <div class="ht-fix">Needle decompression ทันที 2nd ICS MCL หรือ 4th-5th ICS AAL ตามด้วย chest tube</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Tamponade, Cardiac (น้ำหุ้มหัวใจ)</div>
+          <div class="ht-fix">Pericardiocentesis ทันที (ultrasound-guided ถ้าทำได้), IV fluid ระหว่างรอ</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Toxins (ยาหรือสารพิษ)</div>
+          <div class="ht-fix">ระบุสาร: Opioid → Naloxone 2 mg | TCA → NaHCO₃ | Beta-blocker → Glucagon | Digoxin → Digibind</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Thrombosis — Pulmonary (PE)</div>
+          <div class="ht-fix">Alteplase 50 mg IV push, CPR ต่อ 60–90 นาทีหลัง thrombolysis; พิจารณา ECMO/surgical</div>
+        </div>
+        <div class="ht-item">
+          <div class="ht-name">Thrombosis — Coronary (MI)</div>
+          <div class="ht-fix">Primary PCI หลัง ROSC; พิจารณา thrombolytics ถ้า STEMI + ไม่มี PCI; Aspirin 300 mg</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- end ht -->
+
+  <!-- ========== TAB: DRUG GUIDE ========== -->
+  <div class="tab-page" id="page-drugs">
+    <div class="card">
+      <div class="section-label">Drug Dosing & Timing Guide (ACLS 2020)</div>
+
+      <div class="timing-box" style="margin-bottom:12px">
+        <div class="timing-box-title">⏱ Timing Summary</div>
+        <ul class="timing-list">
+          <li>Epinephrine: ทุก 3–5 นาที (อย่าให้ถี่กว่านี้)</li>
+          <li>Amiodarone: ครั้งที่ 1 = 300 mg, ครั้งที่ 2 = 150 mg</li>
+          <li>Rhythm check: ทุก 2 นาที ไม่หยุด CPR เกิน 10 วินาที</li>
+        </ul>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Epinephrine (Adrenaline)</div>
+            <div class="drug-guide-class">Vasopressor — ยาหลักใน ACLS</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>1 mg</strong> IV/IO push</span></div>
+          <div class="drug-row"><span class="drug-row-label">Flush ด้วย</span><span class="drug-row-val">NS 20 mL</span></div>
+          <div class="drug-row"><span class="drug-row-label">ซ้ำทุก</span><span class="drug-row-val"><strong>3–5 นาที</strong></span></div>
+          <div class="drug-row"><span class="drug-row-label">VF/VT</span><span class="drug-row-val">เริ่มหลัง shock ที่ 2–3 ไม่ตอบสนอง</span></div>
+          <div class="drug-row"><span class="drug-row-label">PEA/Asystole</span><span class="drug-row-val">ให้โดยเร็วที่สุด</span></div>
+          <div class="drug-row"><span class="drug-row-label">หมายเหตุ</span><span class="drug-row-val">ห้ามให้ Epi ถี่กว่า 3 นาที — ไม่มีประโยชน์เพิ่ม</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Amiodarone</div>
+            <div class="drug-guide-class">Antiarrhythmic — VF/Pulseless VT เท่านั้น</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ครั้งที่ 1</span><span class="drug-row-val"><strong>300 mg</strong> IV/IO push</span></div>
+          <div class="drug-row"><span class="drug-row-label">ครั้งที่ 2</span><span class="drug-row-val"><strong>150 mg</strong> IV/IO push</span></div>
+          <div class="drug-row"><span class="drug-row-label">เริ่มเมื่อ</span><span class="drug-row-val">หลัง shock ที่ 3 ไม่ตอบสนอง</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อบ่งชี้</span><span class="drug-row-val">VF / Pulseless VT เท่านั้น</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อพึงระวัง</span><span class="drug-row-val">ห้ามใช้ใน Torsades de pointes → ใช้ Mg แทน</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Lidocaine</div>
+            <div class="drug-guide-class">Antiarrhythmic — ทางเลือกแทน Amiodarone</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>1–1.5 mg/kg</strong> IV/IO</span></div>
+          <div class="drug-row"><span class="drug-row-label">ซ้ำ</span><span class="drug-row-val">0.5–0.75 mg/kg ทุก 5–10 min (max 3 mg/kg)</span></div>
+          <div class="drug-row"><span class="drug-row-label">หมายเหตุ</span><span class="drug-row-val">ใช้แทน Amiodarone เมื่อไม่มี หรือมีข้อห้าม</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Sodium Bicarbonate</div>
+            <div class="drug-guide-class">Buffer — กรณีเฉพาะ</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>1 mEq/kg</strong> IV slow push</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อบ่งชี้</span><span class="drug-row-val">Hyperkalemia, TCA overdose, prolonged arrest, Acidosis pH &lt; 7.1</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อพึงระวัง</span><span class="drug-row-val">ไม่ให้ routine ทุกเคส — ทำให้ CO₂ เพิ่ม</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Calcium Gluconate</div>
+            <div class="drug-guide-class">Electrolyte — Hyperkalemia / Hypocalcemia</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>1 g (10 mL of 10%)</strong> IV slow</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อบ่งชี้</span><span class="drug-row-val">Hyperkalemia, Hypocalcemia, Calcium channel blocker OD</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อพึงระวัง</span><span class="drug-row-val">ฉีดช้า — ถ้าเร็วอาจทำให้ bradycardia</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Magnesium Sulfate</div>
+            <div class="drug-guide-class">Antiarrhythmic — Torsades de pointes</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>1–2 g</strong> IV/IO push</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อบ่งชี้</span><span class="drug-row-val">Torsades de pointes (VT with prolonged QT)</span></div>
+        </div>
+      </div>
+
+      <div class="drug-guide-item">
+        <div class="drug-guide-header" onclick="toggleDrug(this)">
+          <div>
+            <div class="drug-guide-name">Alteplase (tPA)</div>
+            <div class="drug-guide-class">Thrombolytic — Massive PE</div>
+          </div>
+          <i class="ti ti-chevron-down" style="color:var(--text-hint)"></i>
+        </div>
+        <div class="drug-guide-body">
+          <div class="drug-row"><span class="drug-row-label">ขนาดยา</span><span class="drug-row-val"><strong>50 mg</strong> IV push</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อบ่งชี้</span><span class="drug-row-val">Massive PE ที่สงสัยว่าเป็นสาเหตุ cardiac arrest</span></div>
+          <div class="drug-row"><span class="drug-row-label">หลังให้ยา</span><span class="drug-row-val">CPR ต่ออีก 60–90 นาที — ยาต้องใช้เวลา lysis</span></div>
+          <div class="drug-row"><span class="drug-row-label">ข้อพึงระวัง</span><span class="drug-row-val">ห้ามใช้ถ้ามี active bleeding หรือ recent surgery</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- end drugs -->
+
+</div><!-- end app -->
+
+<!-- Drug Modal -->
+<div class="modal-overlay" id="drug-modal" onclick="closeOnOverlay(event,'drug-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><i class="ti ti-pill" style="color:var(--blue)"></i>เลือกยา</div>
+    <div class="drug-list">
+      <button class="drug-opt" onclick="addDrug('Epinephrine 1 mg IV/IO')">
+        Epinephrine 1 mg IV/IO
+        <div class="drug-dose">ทุก 3–5 นาที | ยาหลักทุก rhythm</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Amiodarone 300 mg IV/IO (ครั้งที่ 1)')">
+        Amiodarone 300 mg IV/IO (ครั้งที่ 1)
+        <div class="drug-dose">VF/VT เท่านั้น | หลัง shock ที่ 3</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Amiodarone 150 mg IV/IO (ครั้งที่ 2)')">
+        Amiodarone 150 mg IV/IO (ครั้งที่ 2)
+        <div class="drug-dose">VF/VT | repeat dose</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Lidocaine 1-1.5 mg/kg IV/IO')">
+        Lidocaine 1–1.5 mg/kg IV/IO
+        <div class="drug-dose">ทางเลือกแทน Amiodarone</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Sodium Bicarbonate 1 mEq/kg IV')">
+        Sodium Bicarbonate 1 mEq/kg IV
+        <div class="drug-dose">Hyperkalemia / Acidosis / TCA OD</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Calcium Gluconate 1 g IV')">
+        Calcium Gluconate 1 g IV
+        <div class="drug-dose">Hyperkalemia / Hypocalcemia</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Magnesium Sulfate 1-2 g IV/IO')">
+        Magnesium Sulfate 1–2 g IV/IO
+        <div class="drug-dose">Torsades de pointes</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Alteplase (tPA) 50 mg IV push')">
+        Alteplase (tPA) 50 mg IV push
+        <div class="drug-dose">Massive PE — CPR ต่ออีก 60–90 min</div>
+      </button>
+      <button class="drug-opt" onclick="addDrug('Naloxone 2 mg IV/IO/IM')">
+        Naloxone 2 mg IV/IO/IM
+        <div class="drug-dose">Opioid overdose</div>
+      </button>
+    </div>
+    <button class="cancel-btn" onclick="closeModal('drug-modal')">ยกเลิก</button>
+  </div>
+</div>
+
+<!-- Rhythm Modal -->
+<div class="modal-overlay" id="rhythm-modal" onclick="closeOnOverlay(event,'rhythm-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><i class="ti ti-wave-saw-tool" style="color:var(--purple)"></i>Rhythm Check</div>
+    <div class="drug-list">
+      <button class="drug-opt" onclick="addRhythm('VF – Ventricular Fibrillation','shock')">
+        VF – Ventricular Fibrillation
+        <div class="drug-dose">⚡ Shockable → Defibrillate ทันที</div>
+      </button>
+      <button class="drug-opt" onclick="addRhythm('Pulseless VT – Ventricular Tachycardia','shock')">
+        Pulseless VT
+        <div class="drug-dose">⚡ Shockable → Defibrillate ทันที</div>
+      </button>
+      <button class="drug-opt" onclick="addRhythm('PEA – Pulseless Electrical Activity','noshock')">
+        PEA – Pulseless Electrical Activity
+        <div class="drug-dose">Non-shockable → หา 5H 5T</div>
+      </button>
+      <button class="drug-opt" onclick="addRhythm('Asystole','noshock')">
+        Asystole
+        <div class="drug-dose">Non-shockable → Epi + หา 5H 5T</div>
+      </button>
+      <button class="drug-opt" onclick="addRhythm('Organized Rhythm – Pulse Check (+)','rosc')">
+        Organized Rhythm — มี Pulse (+)
+        <div class="drug-dose">→ ROSC! Post-cardiac arrest care</div>
+      </button>
+      <button class="drug-opt" onclick="addRhythm('Sinus Bradycardia','noshock')">
+        Sinus Bradycardia
+        <div class="drug-dose">Check pulse → Atropine / Pacing</div>
+      </button>
+    </div>
+    <button class="cancel-btn" onclick="closeModal('rhythm-modal')">ยกเลิก</button>
+  </div>
+</div>
+
+<!-- 2-min Alert Modal -->
+<div class="alert-modal" id="cycle-alert">
+  <div class="alert-card">
+    <div class="alert-icon"><i class="ti ti-alarm"></i></div>
+    <div class="alert-title">ครบ 2 นาที!</div>
+    <div class="alert-sub" id="alert-cycle-num">Cycle ที่ — เสร็จแล้ว<br>Rhythm Check + เปลี่ยนคนกด<br>พิจารณา Shock หรือ Epinephrine</div>
+    <div class="alert-actions">
+      <button class="btn" onclick="closeAlertModal()">รับทราบ</button>
+      <button class="btn btn-danger" onclick="closeAlertModal();addShock()">⚡ Shock</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// PWA SW
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+let startTime=null,elapsed=0,timerInt=null,running=false;
+let ettConfirmed={co2:false,chest:false,xray:false,us:false};
+let ettRecorded=false;
+let cycles=0,shocks=0,epiCount=0;
+let logs=[];
+let caseStart=null;
+let lastCycleAlert=0;
+
+function genId(){
+  let d=new Date(),p=n=>String(n).padStart(2,'0');
+  return 'CPR-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
+}
+let caseId=genId();
+
+// Real-time helpers
+function fmtElapsed(s){let m=Math.floor(s/60),sc=s%60;return String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0')}
+function fmtReal(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}
+function fmtRealShort(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+// Tick realtime clock always
+setInterval(()=>{let el=document.getElementById('realtime-clock');if(el)el.textContent=fmtReal(new Date());},1000);
+document.getElementById('case-id').textContent=caseId;
+document.getElementById('case-dt').textContent=new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+
+// fmt aliased to fmtElapsed below
+function elapsedSec(){return elapsed+(running?Math.floor((Date.now()-startTime)/1000):0)}
+
+function startCPR(){
+  if(running)return;
+  if(!caseStart){
+    caseStart=new Date();
+    addLog('เริ่ม CPR','start');
+    document.getElementById('status-dot').className='dot active';
+    document.getElementById('status-text').textContent='กำลัง CPR';
+    document.getElementById('phase-chip').innerHTML='<span class="phase-chip chip-cpr">CPR Active</span>';
+    startTime=Date.now();
+    document.getElementById('cycle-progress').style.display='block';
+  } else {
+    addLog('กลับมาทำ CPR ต่อ','start');
+    startTime=Date.now();
+  }
+  running=true;
+  timerInt=setInterval(tick,1000);
+  document.getElementById('start-btn').style.display='none';
+  document.getElementById('pause-btn').style.display='';
+  document.getElementById('rosc-btn').style.display='';
+}
+
+function tick(){
+  let s=elapsedSec();
+  document.getElementById('timer').textContent=fmtElapsed(s);
+  
+  // cycle progress (120s)
+  let inCycle=s%120;
+  let pct=Math.round((inCycle/120)*100);
+  document.getElementById('cycle-fill').style.width=pct+'%';
+  
+  // countdown to next cycle
+  let remaining=120-inCycle;
+  document.getElementById('next-cycle-timer').textContent=fmtElapsed(remaining);
+  
+  // 2-min alert
+  if(s>0&&s%120===0&&s!==lastCycleAlert){
+    lastCycleAlert=s;
+    cycles++;
+    document.getElementById('cycle-count').textContent=cycles;
+    addLog('ครบ 2 นาที — Cycle #'+cycles+' (Rhythm Check + เปลี่ยนคนกด)','cycle');
+    showCycleAlert(cycles);
+  }
+  
+  // next alert text
+  if(s>0){
+    document.getElementById('next-alert-text').textContent='⏱ Rhythm check ใน '+remaining+' วินาที';
+  }
+}
+
+function showCycleAlert(n){
+  document.getElementById('alert-cycle-num').innerHTML='Cycle ที่ <strong>'+n+'</strong> เสร็จแล้ว<br>Rhythm Check + เปลี่ยนคนกด<br>พิจารณา Shock หรือ Epinephrine';
+  document.getElementById('cycle-alert').className='alert-modal open';
+  // vibrate if supported
+  if(navigator.vibrate)navigator.vibrate([300,100,300,100,300]);
+}
+
+function closeAlertModal(){document.getElementById('cycle-alert').className='alert-modal'}
+
+function pauseCPR(){
+  if(!running)return;
+  clearInterval(timerInt);
+  elapsed+=Math.floor((Date.now()-startTime)/1000);
+  startTime=null;running=false;
+  document.getElementById('start-btn').innerHTML='<i class="ti ti-player-play"></i> ต่อ CPR';
+  document.getElementById('start-btn').style.display='';
+  document.getElementById('pause-btn').style.display='none';
+  document.getElementById('phase-chip').innerHTML='<span class="phase-chip chip-paused">Paused</span>';
+  document.getElementById('next-alert-text').textContent='';
+  addLog('หยุด CPR ชั่วคราว','pause');
+}
+
+function addShock(){
+  if(!caseStart)return alert('กรุณาเริ่ม CPR ก่อน');
+  shocks++;document.getElementById('shock-count').textContent=shocks;
+  addLog('⚡ Defibrillation ครั้งที่ '+shocks,'shock');
+}
+
+function addDrug(name){
+  if(!caseStart)return alert('กรุณาเริ่ม CPR ก่อน');
+  if(name.toLowerCase().includes('epinephrine')){epiCount++;document.getElementById('epi-count').textContent=epiCount;}
+  addLog('💊 '+name,'drug');
+  closeModal('drug-modal');
+}
+
+function addRhythm(r,type){
+  if(!caseStart)return alert('กรุณาเริ่ม CPR ก่อน');
+  addLog('〜 Rhythm: '+r,'rhythm');
+  closeModal('rhythm-modal');
+  if(type==='rosc')setTimeout(markROSC,300);
+}
+
+function markROSC(){
+  if(!caseStart)return;
+  clearInterval(timerInt);
+  if(running)elapsed+=Math.floor((Date.now()-startTime)/1000);
+  running=false;startTime=null;
+  document.getElementById('status-dot').className='dot rosc';
+  document.getElementById('status-text').textContent='ROSC';
+  document.getElementById('phase-chip').innerHTML='<span class="phase-chip chip-rosc">✓ ROSC</span>';
+  document.getElementById('start-btn').style.display='none';
+  document.getElementById('pause-btn').style.display='none';
+  document.getElementById('rosc-btn').style.display='none';
+  document.getElementById('next-alert-text').textContent='';
+  addLog('✅ ROSC — Return of Spontaneous Circulation','rosc');
+}
+
+const chipMap={shock:'lc-shock',drug:'lc-drug',rhythm:'lc-rhythm',cycle:'lc-cycle',start:'lc-start',pause:'lc-pause',rosc:'lc-rosc',alert:'lc-alert'};
+const labelMap={shock:'Shock',drug:'Drug',rhythm:'Rhythm',cycle:'Cycle',start:'CPR',pause:'Pause',rosc:'ROSC',ett:'ETT'};
+
+function addLog(text,type){
+  let now=new Date();
+  logs.unshift({
+    realtime:fmtReal(now),
+    realtimeShort:fmtRealShort(now),
+    elapsed:fmtElapsed(elapsedSec()),
+    text,type
+  });
+  renderLogs();
+}
+
+function renderLogs(){
+  let el=document.getElementById('log-list');
+  document.getElementById('log-count').textContent=logs.length+' รายการ';
+  if(!logs.length){el.innerHTML='<div class="empty-log"><i class="ti ti-notes"></i>ยังไม่มีบันทึก</div>';return;}
+  el.innerHTML=logs.map(l=>`<div class="log-item">
+      <div class="log-timecol"><span class="log-realtime">${l.realtimeShort}</span><span class="log-elapsed">+${l.elapsed}</span></div>
+      <span class="log-text">${l.text}</span>
+      <span class="log-chip ${chipMap[l.type]||''}">${labelMap[l.type]||''}</span>
+    </div>`).join('');
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function switchRef(name,el){
+  document.querySelectorAll('.ref-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ref-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('ref-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+function toggleDrug(header){
+  let body=header.nextElementSibling;
+  let icon=header.querySelector('i');
+  let isOpen=body.classList.contains('open');
+  document.querySelectorAll('.drug-guide-body').forEach(b=>b.classList.remove('open'));
+  document.querySelectorAll('.drug-guide-header i').forEach(i=>i.style.transform='');
+  if(!isOpen){body.classList.add('open');icon.style.transform='rotate(180deg)';}
+}
+
+
+// ETT
+function toggleConfirm(key){
+  ettConfirmed[key]=!ettConfirmed[key];
+  let btn=document.getElementById('c-'+key);
+  btn.classList.toggle('on',ettConfirmed[key]);
+  if(key==='co2'||key==='chest')btn.classList.toggle('green',ettConfirmed[key]);
+}
+function recordETT(){
+  let size=document.getElementById('ett-size').value;
+  let depth=document.getElementById('ett-depth').value;
+  let now=new Date();
+  let confirms=[];
+  if(ettConfirmed.co2)confirms.push('EtCO₂(+)');
+  if(ettConfirmed.chest)confirms.push('Chest rise');
+  if(ettConfirmed.xray)confirms.push('CXR');
+  if(ettConfirmed.us)confirms.push('Ultrasound');
+  let details=[];
+  if(size)details.push('ETT '+size+' mm');
+  if(depth)details.push('ลึก '+depth+' cm');
+  if(confirms.length)details.push('ยืนยัน: '+confirms.join(', '));
+  addLog('🫁 ใส่ ETT'+(details.length?' — '+details.join(' | '):''),'ett');
+  ettRecorded=true;
+  document.getElementById('ett-card').style.background='var(--green-light)';
+  document.getElementById('ett-card').style.borderColor='var(--green)';
+  document.getElementById('ett-title').style.color='var(--green-dark)';
+  document.getElementById('ett-title').innerHTML='<i class="ti ti-check"></i> ETT ใส่แล้ว';
+  document.getElementById('ett-badge').style.background='var(--green)';
+  document.getElementById('ett-badge').textContent='✓ Confirmed';
+  document.getElementById('ett-time-display').textContent=fmtReal(now)+(caseStart?' (+'+fmtElapsed(elapsedSec())+')':'');
+}
+
+function openModal(id){document.getElementById(id).className='modal-overlay open'}
+function closeModal(id){document.getElementById(id).className='modal-overlay'}
+function closeOnOverlay(e,id){if(e.target.classList.contains('modal-overlay'))closeModal(id)}
+
+function exportText(){
+  let name=document.getElementById('pt-name').value||'ไม่ระบุ';
+  let age=document.getElementById('pt-age').value||'-';
+  let sex=document.getElementById('pt-sex').value||'-';
+  let wt=document.getElementById('pt-weight').value||'-';
+  let cause=document.getElementById('pt-cause').value||'-';
+  let total=fmtElapsed(elapsedSec());
+  let dt=caseStart?caseStart.toLocaleString('th-TH',{dateStyle:'long',timeStyle:'medium'}):'ไม่ระบุ';
+  let endTime=new Date().toLocaleString('th-TH',{timeStyle:'medium'});
+  let text=[
+    '╔══════════════════════════════════════════╗',
+    '║         CPR CASE RECORD — ACLS           ║',
+    '╚══════════════════════════════════════════╝',
+    '',
+    'Case ID   : '+caseId,
+    'วันที่     : '+dt,
+    '',
+    '── ข้อมูลผู้ป่วย ───────────────────────────',
+    'ชื่อ/HN   : '+name,
+    'อายุ      : '+age+' ปี  |  เพศ: '+sex+'  |  น้ำหนัก: '+wt+' kg',
+    'Rhythm    : '+cause,
+    '',
+    '── สรุปการทำ CPR ───────────────────────────',
+    'เวลา CPR รวม  : '+total,
+    'CPR Cycles    : '+cycles+' รอบ (2 นาที/รอบ)',
+    'Defibrillation: '+shocks+' ครั้ง',
+    'Epinephrine   : '+epiCount+' dose',
+    '',
+    '── Event Log ───────────────────────────────',
+    ...[...logs].reverse().map(l=>'['+l.realtime+' | +'+l.elapsed+'] '+l.text),
+    '',
+    '════════════════════════════════════════════',
+    'Generated: '+new Date().toLocaleString('th-TH'),
+  ].join('\n');
+  let blob=new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=caseId+'.txt';
+  a.click();
+}
+
+function newCase(){
+  if(!confirm('เปิดเคสใหม่? ข้อมูลเคสปัจจุบันจะหายไป'))return;
+  location.reload();
+}
+</script>
+</body>
+</html>
